@@ -1,0 +1,29 @@
+
+plugins {
+    base
+}
+
+group = "dev.detetivecarlos"
+version = "1.0.0"
+
+val sourceZip = file("Paper-Horror-Ports-AllInOne.zip")
+
+tasks.register<Sync>("prepareServer") {
+    doFirst {
+        require(sourceZip.exists()) {
+            "Arquivo Paper-Horror-Ports-AllInOne.zip não encontrado!"
+        }
+    }
+
+    from(zipTree(sourceZip))
+    into(layout.buildDirectory.dir("Paper-Horror-Ports"))
+}
+
+tasks.register<Zip>("buildPlugin") {
+    dependsOn("prepareServer")
+
+    from(layout.buildDirectory.dir("Paper-Horror-Ports"))
+
+    archiveFileName.set("Paper-Horror-Ports.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("distributions"))
+}
