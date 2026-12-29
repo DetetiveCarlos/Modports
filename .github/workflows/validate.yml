@@ -1,0 +1,69 @@
+
+name: Validate Paper Horror Ports
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install validator
+        run: pip install PyYAML
+
+      - name: Extract project
+        run: |
+          unzip -q Paper-Horror-Ports-AllInOne.zip -d extracted
+
+      - name: Validate YAML and JSON files
+        run: |
+          python - <<'PY'
+          import json
+          import yaml
+          from pathlib import Path
+
+          root = Path("extracted")
+          errors = []
+          yaml_count = 0
+          json_count = 0
+
+          for file in root.rglob("*"):
+              if not file.is_file():
+                  continue
+
+              try:
+                  if file.suffix.lower() in (".yml", ".yaml"):
+                      with file.open(encoding="utf-8") as f:
+                          yaml.safe_load(f)
+                      yaml_count += 1
+
+                  elif file.suffix.lower() in (".json", ".bbmodel"):
+                      with file.open(encoding="utf-8") as f:
+                          json.load(f)
+                      json_count += 1
+
+              except Exception as e:
+                  errors.append(f"{file}: {e}")
+
+          print(f"YAML validados: {yaml_count}")
+          print(f"JSON/modelos validados: {json_count}")
+
+          if errors:
+              print("\nERROS ENCONTRADOS:")
+              for error in errors:
+                  print(error)
+              raise SystemExit(1)
+
+          print("\nVALIDAÇÃO CONCLUÍDA COM SUCESSO!")
+          PY
